@@ -49,17 +49,21 @@
 
   function tick() {
     const step = Math.floor(v.currentTime / 0.2 + 0.05) % melody.length;
-    if (ctx && !v.paused && step !== last) beep(melody[step]);
+    if (ctx && ctx.state === 'running' && !v.paused && step !== last) beep(melody[step]);
     last = step;
     requestAnimationFrame(tick);
   }
 
-  // браузеры разрешают звук только после клика: первый клик включает музыку
-  document.addEventListener('click', () => {
+  // пробуем включить музыку сразу; если браузер не разрешит,
+  // она включится от первого же касания, клика или клавиши
+  function startSound() {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume();
-    v.play();
-  });
+    v.play().catch(() => {});
+  }
+  startSound();
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(
+    name => document.addEventListener(name, startSound));
   tick();
 </script>
 </body>
